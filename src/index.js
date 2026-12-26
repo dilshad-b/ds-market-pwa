@@ -1,29 +1,30 @@
 export default {
   async fetch(request) {
     const url = new URL(request.url);
+    const ICON_192 = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgv0MTF3A4FCjMrMTcZBRMilDU0vkcY3Q4EDsE0wlhdpG99OYcgc4DqHYT4Z_qMgxxHj4NbNn6kSwRT5Zlf7nR0MhESCH5zM7Fy6ivZ5MmYj2iOiG_HaIL5qMUnQHewfsz5449yx4JxrOuyPtGbLfHMDt1hN1A9szdAlWlGyYHOftrX-ysxByQypUMtVVX1/s192-c/84718.png';
+    const ICON_512 = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgv0MTF3A4FCjMrMTcZBRMilDU0vkcY3Q4EDsE0wlhdpG99OYcgc4DqHYT4Z_qMgxxHj4NbNn6kSwRT5Zlf7nR0MhESCH5zM7Fy6ivZ5MmYj2iOiG_HaIL5qMUnQHewfsz5449yx4JxrOuyPtGbLfHMDt1hN1A9szdAlWlGyYHOftrX-ysxByQypUMtVVX1/s512-c/84718.png';
 
     if (url.pathname === '/manifest.json') {
       const manifest = {
-        id: '/',
+        id: '/?m=1',
         name: 'DS MARKET - Online Store',
         short_name: 'DS MARKET',
         description: 'B2C Retail & B2B Wholesale Shopping App',
-        start_url: '/',
+        start_url: '/?m=1',
         scope: '/',
         display: 'standalone',
-        display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait',
-        background_color: '#1e2d3d',
-        theme_color: '#1e2d3d',
+        background_color: '#fefce8',
+        theme_color: '#451a03',
         icons: [
           {
-            src: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEijc5zeO897-QIGEJE7JtADIlkio0zF8hw8oQtCqfeaRyhsb0ttxON9jqUT7LmIzt5OCkDNzDKvK5vYNV9Ony7uxS7Cmj5nLe8k9bj9xhDhQm47zMw3t2G7Ch7q2zPXAE1MT0m_fdr8GWHpD-nHZEkfxhEzS5TJLWpTlY_ig9R820WZ5X4OF-n_-qJw5EmU/s192-c/82275.png',
+            src: ICON_192,
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEijc5zeO897-QIGEJE7JtADIlkio0zF8hw8oQtCqfeaRyhsb0ttxON9jqUT7LmIzt5OCkDNzDKvK5vYNV9Ony7uxS7Cmj5nLe8k9bj9xhDhQm47zMw3t2G7Ch7q2zPXAE1MT0m_fdr8GWHpD-nHZEkfxhEzS5TJLWpTlY_ig9R820WZ5X4OF-n_-qJw5EmU/s512-c/82275.png',
+            src: ICON_512,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'
@@ -33,6 +34,7 @@ export default {
       return new Response(JSON.stringify(manifest), {
         headers: {
           'Content-Type': 'application/manifest+json; charset=utf-8',
+          'Access-Control-Allow-Origin': '*',
           'Cache-Control': 'no-cache, must-revalidate'
         }
       });
@@ -40,11 +42,16 @@ export default {
 
     if (url.pathname === '/sw.js') {
       const swCode = `
-self.addEventListener('install', function() {
+const CACHE_NAME = 'ds-market-pwa-v3';
+self.addEventListener('install', function(event) {
   self.skipWaiting();
 });
 self.addEventListener('activate', function(event) {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then(function(keys) {
+      return Promise.all(keys.filter(function(k) { return k !== CACHE_NAME; }).map(function(k) { return caches.delete(k); }));
+    }).then(function() { return self.clients.claim(); })
+  );
 });
 self.addEventListener('fetch', function(event) {
   if (event.request.method !== 'GET') return;
@@ -59,7 +66,7 @@ self.addEventListener('fetch', function(event) {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
           'Service-Worker-Allowed': '/',
-          'Cache-Control': 'no-cache'
+          'Cache-Control': 'no-cache, must-revalidate'
         }
       });
     }
